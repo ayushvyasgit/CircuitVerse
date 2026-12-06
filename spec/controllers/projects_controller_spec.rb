@@ -188,6 +188,42 @@ describe ProjectsController, type: :request do
           @project.reload
           expect(@project.name).to eq("Updated Name")
         end
+
+        it "keeps the description when the update does not include one" do
+          original_description = @project.description
+
+          put user_project_path(@author, @project), params: update_params
+          @project.reload
+
+          expect(@project.name).to eq("Updated Name")
+          expect(@project.description).to eq(original_description)
+        end
+
+        it "updates the description when one is submitted" do
+          put user_project_path(@author, @project), params: update_params.merge(description: "<p>New description</p>")
+          @project.reload
+
+          expect(@project.description).to eq("<p>New description</p>")
+        end
+
+        it "clears the description when an empty description is submitted" do
+          put user_project_path(@author, @project), params: update_params.merge(description: "")
+          @project.reload
+
+          expect(@project.name).to eq("Updated Name")
+          expect(@project.description).to eq("")
+        end
+
+        it "keeps the circuit name and description when the project name is omitted" do
+          original_description = @project.description
+          datum = FactoryBot.create(:project_datum, project: @project, data: { "name" => "Half Adder" }.to_json)
+
+          put user_project_path(@author, @project), params: { project: { project_access_type: "Public" } }
+
+          expect(JSON.parse(datum.reload.data)["name"]).to eq("Half Adder")
+          expect(@project.reload.description).to eq(original_description)
+          expect(@project.project_access_type).to eq("Public")
+        end
       end
 
       context "user other than author is singed in" do

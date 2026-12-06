@@ -104,15 +104,18 @@ class AssignmentsController < ApplicationController
   # PATCH/PUT /assignments/1
   # PATCH/PUT /assignments/1.json
   def update
-    description = params["description"]
+    # Same editor field as projects: only replace the description when this
+    # request actually submitted one. A missing key must not store nil.
+    description_submitted = params.key?(:description)
+    description = params[:description] if description_submitted
 
     if Flipper.enabled?(:lms_integration, current_user) && params["lms-integration-check"]
       lti_consumer_key = @assignment.lti_consumer_key.presence || SecureRandom.hex(4)
       lti_shared_secret = @assignment.lti_shared_secret.presence || SecureRandom.hex(4)
     end
 
-    params = assignment_update_params
-    @assignment.description = description
+    assignment_attributes = assignment_update_params
+    @assignment.description = description if description_submitted
 
     if Flipper.enabled?(:lms_integration, current_user)
       @assignment.lti_consumer_key = lti_consumer_key
@@ -121,7 +124,7 @@ class AssignmentsController < ApplicationController
     # params[:deadline] = params[:deadline].to_time
 
     respond_to do |format|
-      if @assignment.update(params)
+      if @assignment.update(assignment_attributes)
         format.html { redirect_to group_redirect_path(@group), notice: "Assignment was successfully updated." }
         format.json { render :show, status: :ok }
       else

@@ -150,6 +150,41 @@ describe AssignmentsController, type: :request do
         @assignment.reload
         expect(@assignment.description).to eq("updated description <br> with line break")
       end
+
+      it "keeps the description when the update does not include one" do
+        sign_in @primary_mentor
+        original_description = @assignment.description
+
+        put group_assignment_path(@group, @assignment), params: { assignment: { name: "Renamed assignment" } }
+        @assignment.reload
+
+        expect(@assignment.name).to eq("Renamed assignment")
+        expect(@assignment.description).to eq(original_description)
+      end
+
+      it "updates the description from the editor field" do
+        sign_in @primary_mentor
+
+        put group_assignment_path(@group, @assignment), params: {
+          assignment: { name: @assignment.name },
+          description: "<p>Editor description</p>"
+        }
+        @assignment.reload
+
+        expect(@assignment.description).to eq("<p>Editor description</p>")
+      end
+
+      it "clears the description when the editor submits an empty value" do
+        sign_in @primary_mentor
+
+        put group_assignment_path(@group, @assignment), params: {
+          assignment: { name: @assignment.name },
+          description: ""
+        }
+        @assignment.reload
+
+        expect(@assignment.description).to eq("")
+      end
     end
 
     context "when a mentor is signed in" do

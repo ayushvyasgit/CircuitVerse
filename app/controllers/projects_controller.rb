@@ -88,7 +88,9 @@ class ProjectsController < ApplicationController
   # PATCH/PUT /projects/1
   # PATCH/PUT /projects/1.json
   def update
-    @project.description = params["description"]
+    # The editor submits description as its own field. Assigning it when the
+    # key is absent turns a name-only update into a wipe of the saved text.
+    @project.description = params[:description] if params.key?(:description)
     set_name_project_datum(project_params)
     respond_to do |format|
       if @project.update(project_params)
@@ -157,9 +159,10 @@ class ProjectsController < ApplicationController
 
     def set_name_project_datum(project_params)
       return unless @project.project_datum
+      return unless project_params.key?(:name)
 
       datum_data = JSON.parse(@project.project_datum.data)
-      datum_data["name"] = project_params["name"]
+      datum_data["name"] = project_params[:name]
       @project.project_datum.data = JSON.generate(datum_data)
     end
 end
